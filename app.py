@@ -16,10 +16,13 @@ def find_models():
 
 
 def pick_default(models):
-    for key in ("realesr-general-x4v3", "realesr-animevideov3-x4", "realesrgan-x4plus"):
+    for key in ("realesr-general-x4v3", "realesr-animevideov3-x4"):
         if key in models:
             return key
-    return models[0] if models else ""
+    def size(m):
+        p = os.path.join(MODELS_DIR, m + ".bin")
+        return os.path.getsize(p) if os.path.exists(p) else 10**12
+    return min(models, key=size) if models else ""
 
 
 def model_scale(name):
@@ -85,7 +88,16 @@ class App(tk.Tk):
             flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             r = subprocess.run(cmd, capture_output=True, text=True, creationflags=flags, cwd=ENGINE_DIR)
             ok = r.returncode == 0 and os.path.exists(out)
-            msg = f"Готово: {out}" if ok else f"Ошибка: {(r.stderr or r.stdout)[-300:]}"
+            mode = ""
+            if not ok:
+                log = (r.stderr or "") + (r.stdout or "")
+                if "vkCreateInstance" in log or "invalid gpu" in log:
+                    # Vulkan недоступен: пробуем на процессоре (медленно)
+                    self.after(0, self.status.set, "Видеокарта недоступна, считаю на процессоре (долго)...")
+                    r = subprocess.run(cmd + ["-g", "-1"], capture_output=True, text=True, creationflags=flags, cwd=ENGINE_DIR)
+                    ok = r.returncode == 0 and os.path.exists(out)
+                    mode = " (на процессоре)"
+            msg = f"Готово{mode}: {out}" if ok else f"Ошибка: {(r.stderr or r.stdout)[-300:]}"
         except Exception as e:
             msg = f"Ошибка: {e}"
         self.after(0, self.done, msg)
