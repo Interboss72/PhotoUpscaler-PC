@@ -17,15 +17,8 @@ jobs:
 
       - name: Build exe
         run: |
-          pip install pyinstaller
-          pyinstaller --onedir --windowed --name PhotoUpscaler app.py
-
-      - name: Download Real-ESRGAN ncnn engine
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip" -OutFile engine.zip
-          Expand-Archive engine.zip -DestinationPath dist/PhotoUpscaler/engine
-          Get-ChildItem -Recurse dist/PhotoUpscaler/engine | Select-Object -First 30 FullName
+          pip install pyinstaller pillow realesrgan-ncnn-py
+          pyinstaller --onedir --windowed --collect-all realesrgan_ncnn_py --name PhotoUpscaler app.py
 
       - uses: actions/upload-artifact@v4
         with:
