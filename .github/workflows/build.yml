@@ -1,0 +1,33 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build exe
+        run: |
+          pip install pyinstaller
+          pyinstaller --onedir --windowed --name PhotoUpscaler app.py
+
+      - name: Download Real-ESRGAN ncnn engine
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-windows.zip" -OutFile engine.zip
+          Expand-Archive engine.zip -DestinationPath dist/PhotoUpscaler/engine
+          Get-ChildItem -Recurse dist/PhotoUpscaler/engine | Select-Object -First 30 FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhotoUpscaler
+          path: dist/PhotoUpscaler
